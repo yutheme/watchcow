@@ -89,12 +89,14 @@ func (i *Installer) InstallLocal(appDir string, labels map[string]string) error 
 
 	cmd := exec.Command(i.appcenterCLIPath, args...)
 	cmd.Dir = appDir
-	cmd.Stdout = os.Stdout
-	cmd.Stderr = os.Stderr
-
-	if err := cmd.Run(); err != nil {
-		return fmt.Errorf("appcenter-cli install-local failed: %w", err)
+	output, err := cmd.CombinedOutput()
+	if err != nil {
+		return fmt.Errorf("appcenter-cli install-local failed: %w: %s", err, strings.TrimSpace(string(output)))
 	}
+	if strings.Contains(strings.ToLower(string(output)), "[error]") {
+		return fmt.Errorf("appcenter-cli install-local failed: %s", strings.TrimSpace(string(output)))
+	}
+	fmt.Print(string(output))
 
 	slog.Info("Successfully installed fnOS app")
 	return nil
